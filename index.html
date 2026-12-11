@@ -56,9 +56,9 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .big-title{font:700 clamp(30px,6vw,56px)/1.1 Georgia,serif;color:var(--strong);margin:0;padding:0 16px}
 .sub{color:var(--strong);font-size:18px;font-weight:500;margin:0;padding:0 16px}
 .marquee{--s:200px;width:100%;overflow:hidden;padding:22px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.track{display:flex;width:max-content;animation:scroll 900s linear infinite}
-.marquee:hover .track{animation-play-state:paused}
-@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.track{display:flex;width:max-content;will-change:transform}
+.marquee{user-select:none;-webkit-user-select:none}
+.tile img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
 .tile{flex:none;width:var(--s);height:var(--s);margin-right:18px;border-radius:8px;overflow:hidden;position:relative;background:var(--card);border:1px solid var(--line);cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.28);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px;text-align:center}
 .tile{display:block;padding:0}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72;transition:opacity .2s}
@@ -84,12 +84,14 @@ button.cta{border:0;font:inherit;font-weight:600;cursor:pointer}
 .cta.pick{margin-top:16px}
 .cta{color:var(--accink);background:var(--acc);text-decoration:none;font-weight:600;padding:10px 20px;border-radius:99px}
 @media (max-width:600px){.marquee{--s:150px}}
-@media (prefers-reduced-motion:reduce){.track{animation:none}.marquee{overflow-x:auto}}
 .empty{text-align:center;color:var(--mute);padding:60px 10px}
 .note{font-size:12px;color:var(--mute);text-align:center;padding:24px 0 8px}
+img[data-cv]:not(.ok){visibility:hidden}
+.chkh{font:700 22px Georgia,serif;margin:6px 0 10px;color:var(--strong)}
+#chkReport{width:100%;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+.chkbtns{margin-top:10px;display:flex;gap:8px}
 .fhint{margin-top:14px;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
 a,button,.card,.tile{-webkit-tap-highlight-color:transparent}
-.marquee:active .track{animation-play-state:paused}
 dialog{max-height:90vh;max-height:90dvh}
 @media (max-width:820px){
   input,select{font-size:16px}
@@ -152,6 +154,14 @@ dialog{max-height:90vh;max-height:90dvh}
     <div class="empty" id="empty" hidden>No records found.</div>
   </main>
 </section>
+<section id="checkView" hidden>
+  <main>
+    <h1 class="chkh">Cover check</h1>
+    <p class="note" id="chkStatus" style="text-align:left"></p>
+    <textarea id="chkReport" readonly rows="22"></textarea>
+    <div class="chkbtns"><button type="button" id="chkRun">Run again</button> <button type="button" id="chkCopy">Copy report</button></div>
+  </main>
+</section>
 <div class="note" id="foot"></div>
 
 <dialog id="dlg"><div class="dlgin"><button class="x" id="dlgX" aria-label="Close">×</button><div id="dlgBody"></div></div></dialog>
@@ -185,7 +195,7 @@ dialog{max-height:90vh;max-height:90dvh}
     rows=rows.filter(function(r){return r.some(function(x){return x.trim()})});
     if(rows.length&&/^artist/i.test(rows[0][0].trim()))rows.shift();
     return rows.map(function(p){p=p.map(function(x){return x.trim()});
-      return {artist:p[0]||'',title:p[1]||'',year:p[2]||'',box:p[3]||'',genre:p[4]||'',comment:p[5]||'',isnew:/^yes$/i.test(p[6]||''),cover:p[7]||''}})
+      return {artist:p[0]||'',title:p[1]||'',year:p[2]||'',box:p[3]||'',genre:p[4]||'',comment:p[5]||'',isnew:/^yes$/i.test(p[6]||'')}})
       .filter(function(r){return r.artist||r.title});
   }
   function coverFile(r){
@@ -211,93 +221,104 @@ dialog{max-height:90vh;max-height:90dvh}
   }
 
   /* ---- Home: albums scrolling right to left ---- */
-  var probed={},homeTok=0;
-  try{probed=JSON.parse(sessionStorage.getItem('coversProbe')||'{}')}catch(e){}
-  function probe(url){
-    if(url in probed)return Promise.resolve(probed[url]);
-    var p;
-    if(/^https?:/.test(location.protocol)){
-      p=fetch(url,{method:'HEAD'}).then(function(x){
-        var ct=x.headers.get('content-type')||'';return x.ok&&(!ct||ct.indexOf('image')===0);
-      }).catch(function(){return false});
-    }else{
-      p=new Promise(function(res){var im=new Image();im.onload=function(){res(true)};im.onerror=function(){res(false)};im.src=url});
-    }
-    return p.then(function(v){if(v)probed[url]=true;return v});   // only remember covers that exist, so newly added ones are found
-  }
-  function findCovers(){
-    var seen={},list=[],ok=[];
-    records.forEach(function(r){
-      var k=coverKey(r);if(seen[k])return;seen[k]=1;
-      if(sheetCover(r)||autoCache[k])ok.push(r);else list.push(r);
-    });
-    var i=0;
-    function worker(){
-      if(i>=list.length)return Promise.resolve();
-      var r=list[i++];
-      return probe(coverFile(r)).then(function(g){if(g)ok.push(r)}).then(worker);
-    }
-    var ws=[];for(var k=0;k<12;k++)ws.push(worker());
-    return Promise.all(ws).then(function(){
-      try{sessionStorage.setItem('coversProbe',JSON.stringify(probed))}catch(e){}
-      return ok;
-    });
-  }
+  var homeTok=0;
   function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}return a}
   /* ---- Covers: link in the sheet (column G) > file in the covers folder > automatic search ---- */
-  var LOOKUP_GAP=window.LOOKUP_GAP_OVERRIDE||3000;
-  var autoCache={},lookupQ=[],lookupBusy=false,lookupMiss={};
-  try{autoCache=JSON.parse(localStorage.getItem('autoCovers')||'{}')}catch(e){}
   function coverKey(r){return norm(r.artist+' '+r.title)}
-  function sheetCover(r){var u=String(r.cover||'').trim();return /^https?:\/\//i.test(u)?u:''}
-  function lookupCover(r,prio){
-    var k=coverKey(r);
-    if(autoCache[k])return Promise.resolve(autoCache[k]);
-    if(lookupMiss[k])return Promise.resolve('');
-    return new Promise(function(res){
-      var job={r:r,k:k,res:res};
-      if(prio)lookupQ.unshift(job);else lookupQ.push(job);
-      pump();
-    });
+  /* Real file names in the covers folder (read from GitHub), so capitals, accents or punctuation don't have to match exactly */
+  var coverIndex=null;
+  function normFile(s){
+    return String(s||'').replace(/\.(jpe?g|png|webp|gif)$/i,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
   }
-  function pump(){
-    if(lookupBusy||!lookupQ.length)return;
-    var j=lookupQ.shift();
-    if(autoCache[j.k]){j.res(autoCache[j.k]);return pump()}
-    if(lookupMiss[j.k]){j.res('');return pump()}
-    lookupBusy=true;
-    itunesBest(j.r).then(function(b){
-      var u=b&&b.artworkUrl100?b.artworkUrl100.replace('100x100bb','600x600bb'):'';
-      if(u){autoCache[j.k]=u;try{localStorage.setItem('autoCovers',JSON.stringify(autoCache))}catch(e){}}
-      else lookupMiss[j.k]=1;
-      return u;
-    }).catch(function(){return ''}).then(function(u){
-      j.res(u);
-      setTimeout(function(){lookupBusy=false;pump()},LOOKUP_GAP);
-    });
+  function indexedUrl(r){
+    if(!coverIndex)return '';
+    var f=coverIndex[normFile(r.artist+' - '+r.title)];
+    return f?COVER_DIR+f.split('/').map(encodeURIComponent).join('/'):'';
   }
-  function setCover(im,r,onNone,prio){
-    var urls=[],s=sheetCover(r);
-    if(s)urls.push(s);
-    urls.push(coverFile(r));
-    var i=0,triedAuto=false;
-    function fail(){im.onerror=null;if(onNone)onNone()}
-    function step(){
-      if(i<urls.length){im.src=urls[i++];return}
-      if(triedAuto){fail();return}
-      triedAuto=true;
-      var k=coverKey(r);
-      if(autoCache[k]){im.src=autoCache[k];return}
-      lookupCover(r,prio).then(function(u){if(u)im.src=u;else fail()});
+  function isImgName(n){return /\.(jpe?g|png|webp|gif)$/i.test(n)}
+  function listFolder(){                                  // -> {files:[paths inside covers/], source, notes:[why a source failed]}
+    var m=location.hostname.match(/^([^.]+)\.github\.io$/i),notes=[];
+    if(!m)return Promise.resolve({files:[],source:'',notes:['This page is not on a github.io address, so the folder cannot be listed.']});
+    var segs=location.pathname.split('/').filter(Boolean);
+    if(segs.length&&/\.[a-z0-9]+$/i.test(segs[segs.length-1]))segs.pop();
+    var tries=[];
+    if(segs.length)tries.push({repo:segs[0],dir:segs.slice(1)});
+    tries.push({repo:m[1]+'.github.io',dir:segs});
+    function apiList(tr,sub){
+      var path=tr.dir.concat(['covers']).concat(sub?[sub]:[]).map(encodeURIComponent).join('/');
+      return fetch('https://api.github.com/repos/'+m[1]+'/'+encodeURIComponent(tr.repo)+'/contents/'+path)
+        .then(function(x){if(!x.ok)throw new Error('HTTP '+x.status+(x.status===403?' (GitHub limits how often a browser may ask)':''));return x.json()});
     }
-    im.onerror=step;
-    step();
+    function viaApi(tr){
+      return apiList(tr,'').then(function(items){
+        var files=[],dirs=[];
+        items.forEach(function(f){
+          if(f.type==='file'&&isImgName(f.name))files.push(f.name);
+          else if(f.type==='dir'&&dirs.length<3)dirs.push(f.name);
+        });
+        return Promise.all(dirs.map(function(d){
+          return apiList(tr,d).then(function(sub){sub.forEach(function(f){if(f.type==='file'&&isImgName(f.name))files.push(d+'/'+f.name)})}).catch(function(){});
+        })).then(function(){return files});
+      });
+    }
+    function viaCdn(tr,branch){
+      return fetch('https://data.jsdelivr.com/v1/packages/gh/'+m[1]+'/'+encodeURIComponent(tr.repo)+'@'+branch+'?structure=flat')
+        .then(function(x){if(!x.ok)throw new Error('HTTP '+x.status);return x.json()}).then(function(d){
+          var prefix='/'+tr.dir.concat(['covers']).join('/')+'/';
+          return (d.files||[]).map(function(f){return f.name}).filter(function(n){return n.indexOf(prefix)===0&&isImgName(n)}).map(function(n){return n.slice(prefix.length)});
+        });
+    }
+    var steps=[];
+    tries.forEach(function(tr){
+      steps.push({label:'GitHub ('+tr.repo+')',run:function(){return viaApi(tr)}});
+      ['main','master'].forEach(function(br){steps.push({label:'jsDelivr ('+tr.repo+'@'+br+')',run:function(){return viaCdn(tr,br)}})});
+    });
+    function go(i){
+      if(i>=steps.length)return Promise.resolve({files:[],source:'',notes:notes});
+      return steps[i].run().then(function(files){
+        if(!files.length)throw new Error('no image files found in a covers folder');
+        return {files:files,source:steps[i].label,notes:notes};
+      }).catch(function(e){notes.push(steps[i].label+': '+((e&&e.message)||e));return go(i+1)});
+    }
+    return go(0);
   }
-  function tile(r){
+  function loadCoverIndex(){
+    var cacheKey='coverIndex3:'+location.host+location.pathname;
+    try{
+      var c=JSON.parse(localStorage.getItem(cacheKey)||'null');
+      if(c&&Date.now()-c.t<600000){coverIndex=c.map;return Promise.resolve()}
+    }catch(e){}
+    return listFolder().then(function(res){
+      if(!res.files.length)return;
+      var map={};
+      res.files.forEach(function(f){var k=normFile(f.split('/').pop());if(!map[k]||f.indexOf('/')<0)map[k]=f});
+      coverIndex=map;
+      try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),map:map}))}catch(e){}
+    });
+  }
+  var coverIndexReady=loadCoverIndex();
+  var coverIndexWait=Promise.race([coverIndexReady,new Promise(function(res){setTimeout(res,2500)})]);
+  function setCover(im,r,onNone){                       // the covers folder is the only source
+    im.setAttribute('data-cv','1');
+    im.addEventListener('load',function(){im.classList.add('ok')});
+    var tried={},stage=0;
+    function tryUrl(u){if(!u||tried[u])return false;tried[u]=1;im.src=u;return true}
+    function fail(){im.onerror=null;if(onNone)onNone()}
+    function next(){
+      stage++;
+      if(stage===1){if(tryUrl(indexedUrl(r)||coverFile(r)))return;next();return}
+      if(stage===2){coverIndexWait.then(function(){if(tryUrl(indexedUrl(r))||tryUrl(coverFile(r)))return;next()});return}
+      fail();
+    }
+    im.onerror=next;
+    next();
+  }
+  function tile(r,onFail){
     var t=document.createElement('div');t.className='tile';t.tabIndex=0;t.setAttribute('role','button');
     t.title=r.title+' \u2014 '+r.artist;t.setAttribute('aria-label',r.title+' by '+r.artist);
     var im=document.createElement('img');im.alt='';im.decoding='async';im.loading='lazy';
-    setCover(im,r,function(){im.remove();t.classList.add('noimg')});
+    im.addEventListener('load',function(){mq.loaded=(mq.loaded||0)+1});
+    setCover(im,r,function(){im.remove();t.classList.add('noimg');if(onFail)onFail(t)});
     t.appendChild(im);
     var tx=document.createElement('div');tx.className='tx';
     var tt=document.createElement('div');tt.className='tt';tt.textContent=r.title;
@@ -322,28 +343,84 @@ dialog{max-height:90vh;max-height:90dvh}
     });
     $('newSec').hidden=!items.length;
   }
-  function buildHome(){
-    var tok=++homeTok;
-    $('homeSub').textContent=records.length+' albums, make your choice and enjoy';
-    findCovers().then(function(withCover){
-      if(tok!==homeTok)return;
-      var items,text=false;
-      if(withCover.length){
-        items=shuffle(withCover);
-      }else{
-        items=shuffle(records);text=true;
+  /* ---- Endless random row: drifts right to left, swipe or drag to speed it up ---- */
+  var REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var BASE=REDUCED?0:-60;                     // normal drift, in pixels per second (negative = right to left)
+  var mq={x:0,v:BASE,items:[],recent:[],dragging:false,hover:false,last:0,tileW:218,track:null,box:null,started:false};
+  function nextItem(avoidArtist){
+    if(!mq.bag.length){
+      mq.bag=shuffle(mq.items);                                   // a new round: every album once, in a fresh random order
+      var n=mq.bag.length;
+      if(n>1&&mq.lastKey&&coverKey(mq.bag[n-1])===mq.lastKey){var s=mq.bag[n-1];mq.bag[n-1]=mq.bag[0];mq.bag[0]=s}
+    }
+    var idx=mq.bag.length-1;                                      // the bag is used from its end
+    if(avoidArtist){
+      for(var j=mq.bag.length-1;j>=Math.max(0,mq.bag.length-12);j--){
+        if(mq.bag[j].artist!==avoidArtist){idx=j;break}           // not the same artist twice in a row
       }
-      var reps=Math.max(1,Math.ceil(24/items.length)),half=[];
-      for(var k=0;k<reps;k++)half=half.concat(items);
-      var track=$('track');track.innerHTML='';
-      for(var pass=0;pass<2;pass++)half.forEach(function(r){track.appendChild(tile(r))});
-      var w=track.firstChild?track.firstChild.offsetWidth+18:218;
-      track.style.animationDuration=Math.max(30,half.length*w/60)+'s';   // about 60 px per second
-      records.slice(-15).forEach(function(r){
-        if(sheetCover(r)||autoCache[coverKey(r)])return;
-        probe(coverFile(r)).then(function(g){if(!g)lookupCover(r)});
-      });
-    });
+    }
+    var pick=mq.bag.splice(idx,1)[0];
+    mq.lastKey=coverKey(pick);
+    return pick;
+  }
+  function dropBad(r,el){                                         // this album really has no cover: take it out of the row
+    mq.failed=(mq.failed||0)+1;
+    if(mq.noCovers)return;
+    if(!mq.loaded&&mq.failed>25){mq.noCovers=true;return}         // nothing loads at all: keep showing names instead
+    var k=coverKey(r);
+    mq.items=mq.items.filter(function(x){return coverKey(x)!==k});
+    mq.bag=mq.bag.filter(function(x){return coverKey(x)!==k});
+    if(!mq.items.length){mq.noCovers=true;return}
+    var par=el.parentNode;
+    if(par)par.replaceChild(makeTile(el.previousSibling||el.nextSibling),el);
+  }
+  function makeTile(neighbour){
+    var r=nextItem(neighbour?neighbour.getAttribute('data-artist'):null),t=tile(r,function(el){dropBad(r,el)});
+    t.setAttribute('data-artist',r.artist);return t;
+  }
+  function measure(){
+    var tr=mq.track;if(!tr)return;
+    tr.innerHTML='';mq.x=0;
+    if(!mq.items.length)return;
+    var t=makeTile(null);tr.appendChild(t);
+    mq.tileW=t.offsetWidth+18||218;
+  }
+  function fillTiles(){
+    var tr=mq.track,w=mq.tileW,vw=mq.box.clientWidth,guard=0;
+    while(mq.x<-w*4&&tr.children.length>2){tr.removeChild(tr.firstChild);mq.x+=w}
+    while(tr.children.length*w+mq.x>vw+w*5&&tr.children.length>2)tr.removeChild(tr.lastChild);
+    while(tr.children.length*w+mq.x<vw+w*2&&guard++<200)tr.appendChild(makeTile(tr.lastChild));
+    while(mq.x>-w*2&&guard++<400){tr.insertBefore(makeTile(tr.firstChild),tr.firstChild);mq.x-=w}
+  }
+  function frame(ts){
+    requestAnimationFrame(frame);
+    var dt=Math.min(0.05,(ts-(mq.last||ts))/1000);mq.last=ts;
+    if($('homeView').hidden||!mq.items.length)return;
+    if(!mq.dragging){
+      var target=mq.hover?0:BASE;
+      mq.v+=(target-mq.v)*(1-Math.exp(-dt/(Math.abs(mq.v)>250?1.1:0.45)));   // a flick slowly settles back to the drift
+      mq.x+=mq.v*dt;
+    }
+    fillTiles();
+    mq.track.style.transform='translate3d('+mq.x+'px,0,0)';
+  }
+  function startMarquee(items){
+    mq.items=items.slice();mq.bag=[];mq.failed=0;mq.loaded=0;mq.noCovers=false;mq.lastKey='';
+    mq.box=$('marquee');mq.track=$('track');
+    measure();
+    if(!mq.started){
+      mq.started=true;
+      mq.box.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')mq.hover=true});
+      mq.box.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')mq.hover=false});
+      var rt=0;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(measure,200)});
+      requestAnimationFrame(frame);
+    }
+  }
+  function buildHome(){
+    $('homeSub').textContent=records.length+' albums, make your choice and enjoy';
+    var seen={},all=[];
+    records.forEach(function(r){var k=coverKey(r);if(!seen[k]){seen[k]=1;all.push(r)}});
+    startMarquee(all);
   }
   var lastPick=-1;
   function pickRandom(){
@@ -353,12 +430,73 @@ dialog{max-height:90vh;max-height:90dvh}
   }
   $('rndBtn').onclick=pickRandom;
   function route(){
-    var list=location.hash==='#list';
-    $('homeView').hidden=list;$('listView').hidden=!list;
-    $('lnkHome').classList.toggle('on',!list);$('lnkList').classList.toggle('on',list);
-    document.title=list?'Full list \u2014 My Vinyl Library':'My Vinyl Library';
+    var list=location.hash==='#list',chk=location.hash==='#check';
+    $('homeView').hidden=list||chk;$('listView').hidden=!list;$('checkView').hidden=!chk;
+    $('lnkHome').classList.toggle('on',!list&&!chk);$('lnkList').classList.toggle('on',list);
+    document.title=chk?'Cover check':list?'Full list — My Vinyl Library':'My Vinyl Library';
     window.scrollTo(0,0);
+    if(chk)runCheck();
   }
+  var chkBusy=false,chkAgain=false;
+  function runCheck(){
+    if(chkBusy)return;chkBusy=true;
+    var st=$('chkStatus'),box=$('chkReport');box.value='';
+    var seen={},albums=[];
+    records.forEach(function(r){var k=coverKey(r);if(!seen[k]){seen[k]=1;albums.push(r)}});
+    var results=[],next=0,done=0;
+    st.textContent='Checking '+albums.length+' albums…';
+    function probeOne(r){return new Promise(function(res){var im=new Image();im.onload=function(){res(true)};im.onerror=function(){res(false)};im.src=coverFile(r)+'?check='+Date.now()})}
+    function worker(){
+      if(next>=albums.length)return Promise.resolve();
+      var i=next++;
+      return probeOne(albums[i]).then(function(ok){results[i]=ok;done++;if(done%25===0)st.textContent='Checking covers… '+done+' / '+albums.length}).then(worker);
+    }
+    var ws=[];for(var k=0;k<8;k++)ws.push(worker());
+    Promise.all([Promise.all(ws),listFolder()]).then(function(x){
+      var lst=x[1],files=lst.files,map={},wanted={};
+      files.forEach(function(f){map[normFile(f.split('/').pop())]=f});
+      albums.forEach(function(r){wanted[normFile(r.artist+' - '+r.title)]=1});
+      var okN=0,renamed=[],missing=[];
+      albums.forEach(function(r,i){
+        if(results[i]){okN++;return}
+        var want=decodeURIComponent(coverFile(r).slice(COVER_DIR.length));
+        var have=map[normFile(r.artist+' - '+r.title)];
+        if(have)renamed.push(want+'   <-   '+have);else missing.push(want);
+      });
+      var extra=files.filter(function(f){return !wanted[normFile(f.split('/').pop())]});
+      function cut(a,n){return a.length>n?a.slice(0,n).concat(['... and '+(a.length-n)+' more']):a}
+      var L=[];
+      L.push('Page: '+location.href.replace(/#.*$/,''));
+      L.push('Covers are expected in: '+new URL(COVER_DIR,location.href).href);
+      L.push('Albums (different artist + album): '+albums.length);
+      L.push('Cover loads with the exact name: '+okN+' of '+albums.length);
+      L.push('Found under a slightly different name: '+renamed.length);
+      L.push('Not found at all: '+missing.length);
+      L.push(files.length?('Files in the covers folder: '+files.length+'  (read from '+lst.source+')'):'Files in the covers folder: could not be read');
+      if(files.length)L.push('Files that match no album: '+extra.length);
+      if(!files.length&&lst.notes.length){L.push('');L.push('Why the folder could not be read:');lst.notes.forEach(function(n){L.push('  - '+n)})}
+      if(albums.length){
+        L.push('');
+        L.push('Open this link in a new tab. It should show a cover:');
+        L.push('  '+new URL(coverFile(albums[0]),location.href).href);
+      }
+      if(renamed.length){L.push('');L.push('FOUND UNDER A DIFFERENT NAME (expected  <-  actual):');cut(renamed,60).forEach(function(s){L.push('  '+s)})}
+      if(missing.length){L.push('');L.push('NOT FOUND (expected file name):');cut(missing,80).forEach(function(s){L.push('  '+s)})}
+      if(files.length&&extra.length){L.push('');L.push('FILES IN THE FOLDER THAT MATCH NO ALBUM:');cut(extra,60).forEach(function(s){L.push('  '+s)})}
+      box.value=L.join('\n');
+      var msg;
+      if(okN===albums.length)msg='All '+albums.length+' covers load. If the page still shows grey discs, press Ctrl+F5 to reload it.';
+      else if(okN===0&&!files.length)msg='No cover loads under the expected name, and the folder could not be listed. Open the link in the report: a "404" means the file is not at that address.';
+      else msg=okN+' of '+albums.length+' covers load. '+(renamed.length?renamed.length+' exist under another name (see the report). ':'')+(missing.length?missing.length+' are not in the folder.':'');
+      st.textContent=msg;chkBusy=false;
+      if(chkAgain){chkAgain=false;runCheck()}
+    });
+  }
+  $('chkRun').onclick=function(){runCheck()};
+  $('chkCopy').onclick=function(){
+    var b=$('chkReport');b.select();
+    try{navigator.clipboard.writeText(b.value)}catch(e){try{document.execCommand('copy')}catch(x){}}
+  };
   window.addEventListener('hashchange',route);
 
   /* ---- Tracklist (looked up live in the browser) ---- */
@@ -438,7 +576,7 @@ dialog{max-height:90vh;max-height:90dvh}
     openFor=r;var body=$('dlgBody');body.innerHTML='';
     var top=document.createElement('div');top.className='top';
     var big=document.createElement('div');big.className='big';big.textContent='\u25CE';
-    var im=document.createElement('img');im.alt='';setCover(im,r,function(){im.remove()},true);big.appendChild(im);
+    var im=document.createElement('img');im.alt='';setCover(im,r,function(){im.remove()});big.appendChild(im);
     var info=document.createElement('div');
     var h=document.createElement('h3');h.textContent=r.title;
     var a=document.createElement('div');a.className='a';a.textContent=[r.artist,r.year].filter(Boolean).join(' \u00B7 ');
@@ -553,7 +691,8 @@ dialog{max-height:90vh;max-height:90dvh}
   }
   loadSheet().then(function(live){
     if(!live.length)throw new Error('empty');
-    records=live;buildFilters();render();buildHome();buildNew(true);
+    records=live;buildFilters();render();buildHome();
+    if(location.hash==='#check'){if(chkBusy)chkAgain=true;else runCheck()}buildNew(true);
     $('foot').textContent=records.length+' records \u00B7 live from the spreadsheet';
   }).catch(function(){
     $('foot').textContent='';
