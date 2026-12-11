@@ -78,6 +78,46 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .newlist button:hover .nt{color:var(--acc)}
 .newlist button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .newnote{color:var(--mute);font-size:13px;margin:14px 0 0}
+.newlist li{display:flex;align-items:center}
+.newlist li button.qi{flex:1;min-width:0}
+.newlist .qn{color:var(--mute);font-weight:700;width:22px;flex:none;text-align:right}
+.newlist li button.qx{all:unset;box-sizing:border-box;flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mute);font-size:18px;border-radius:99px}
+.newlist li button.qx:hover{color:var(--acc)}
+.newlist li button.qx:focus-visible{outline:2px solid var(--acc)}
+.qclear{all:unset;cursor:pointer;color:var(--mute);font-size:13px;text-decoration:underline;margin-top:10px;display:inline-block}
+.qclear[hidden]{display:none}
+.qclear:hover{color:var(--acc)}
+.cta.qadd{margin-top:16px}
+.cta.qadd.on{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.np{display:flex;align-items:center;gap:16px;min-width:min(420px,92vw);max-width:92vw;padding:14px 20px 14px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);text-align:left}
+.np .npc{width:84px;height:84px;flex:none;border-radius:8px;background:var(--line);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:34px;cursor:pointer}
+.np .npc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.np .npi{min-width:0;flex:1}
+.np .npl{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.np .eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.np .eq i{display:block;width:3px;height:3px;background:var(--acc);border-radius:1px;animation:eq 1s ease-in-out infinite}
+.np .eq i:nth-child(2){animation-delay:.25s}.np .eq i:nth-child(3){animation-delay:.5s}
+@keyframes eq{0%,100%{height:3px}50%{height:12px}}
+@media (prefers-reduced-motion:reduce){.np .eq i{animation:none;height:8px}}
+.np .npt{font:700 20px/1.2 Georgia,serif;color:var(--strong);margin:4px 0 2px;overflow-wrap:anywhere;cursor:pointer}
+.np .npa{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.np .npx{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.np .nb2{background:var(--acc);color:var(--accink);font-weight:700;font-size:12px;padding:2px 10px;border-radius:99px}
+.np .npstop{all:unset;cursor:pointer;color:var(--mute);font-size:13px;text-decoration:underline}
+.np .npstop:hover{color:var(--acc)}
+.np.idle{justify-content:center;color:var(--mute);font-size:15px;padding:18px 26px}
+.plwrap{margin-top:8px}
+.qplay{all:unset;box-sizing:border-box;cursor:pointer;font-size:12px;color:var(--mute);padding:3px 10px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line)}
+.qplay:hover{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.qplay:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.qplay.on{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.dlgbtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.dlgbtns .cta.qadd,.dlgbtns .cta.pick{margin-top:0}
+.qname{flex:1 1 170px;min-width:0}
+.qname[hidden],.qinfo[hidden],.qcancel[hidden]{display:none}.dlgbtns .cta.qcancel{margin-top:0}
+.qinfo{color:var(--mute);font-size:14px}
+.newlist .rq{order:9;flex-basis:100%;color:var(--acc);font-size:12px;font-style:italic;margin-left:32px}
 .ctas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;padding:0 16px}
 button.cta{border:0;font:inherit;font-weight:600;cursor:pointer}
 .cta.ghost{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
@@ -115,7 +155,7 @@ dialog{max-height:90vh;max-height:90dvh}
   .x{width:42px;height:42px}
   .cta{padding:13px 22px}
   .trk{padding:8px 0}
-  .newlist button{padding:14px 4px}
+  .newlist button.qi{padding:14px 4px}.newlist li button.qx{width:44px;height:44px}
 }
 </style>
 </head>
@@ -126,11 +166,11 @@ dialog{max-height:90vh;max-height:90dvh}
 
 <section id="homeView">
   <div class="hero">
-    <h1 class="big-title">Discothèque</h1>
-    <p class="sub" id="homeSub"></p>
+    <h1 class="vh">Discothèque</h1>
+    <section class="np" id="np" aria-live="polite"></section>
     <div class="marquee" id="marquee"><div class="track" id="track"></div></div>
     <div class="ctas"><button class="cta" id="rndBtn" type="button">Randomizer</button><a class="cta ghost" href="#list">Browse the full list &rarr;</a></div>
-    <section class="newsec" id="newSec" hidden><h2>New additions</h2><ul class="newlist" id="newRow"></ul><p class="newnote" id="newNote"></p></section>
+    <section class="newsec" id="newSec" hidden><h2 id="qTitle">In queue</h2><ul class="newlist" id="newRow"></ul><p class="newnote" id="newNote"></p><button type="button" class="qclear" id="qClear" hidden>Clear queue</button></section>
   </div>
 </section>
 
@@ -328,21 +368,69 @@ dialog{max-height:90vh;max-height:90dvh}
     t.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openAlbum(r)}};
     return t;
   }
-  /* ---- "New additions": every album with "Yes" in column G of the spreadsheet ---- */
+  /* ---- Queue: albums you plan to play; kept in this browser (localStorage) ---- */
+  var QKEY='discoQueue1',NKEY='discoQueueName',queue=[];   // queue entries: {id:'artist\u0001title', by:'name'}
+  function qid(r){return r.artist+'\u0001'+r.title}
+  try{var qs=JSON.parse(localStorage.getItem(QKEY)||'[]');if(Array.isArray(qs))queue=qs.map(function(x){return typeof x==='string'?{id:x,by:''}:x}).filter(function(x){return x&&typeof x.id==='string'})}catch(e){}
+  function qSave(){try{localStorage.setItem(QKEY,JSON.stringify(queue))}catch(e){}}
+  function qFind(r){var k=qid(r);for(var i=0;i<queue.length;i++)if(queue[i].id===k)return i;return -1}
+  function inQueue(r){return qFind(r)>-1}
+  function lastName(){try{return localStorage.getItem(NKEY)||''}catch(e){return ''}}
+  function qAdd(r,by){if(qFind(r)>-1)return;by=(by||'').trim().slice(0,40);queue.push({id:qid(r),by:by});qSave();try{localStorage.setItem(NKEY,by)}catch(e){}buildNew()}
+  function qRemove(r){var i=qFind(r);if(i>-1)queue.splice(i,1);qSave();buildNew()}
+  /* ---- Now playing: the album currently on the turntable; kept in this browser ---- */
+  var PKEY='discoNow',nowId='';
+  try{nowId=localStorage.getItem(PKEY)||''}catch(e){}
+  function isNow(r){return !!nowId&&nowId===qid(r)}
+  function setNow(r){
+    var prev=nowId,next=r?qid(r):'';
+    /* the album that was playing is done: take it off the queue */
+    if(prev&&prev!==next){var qi=-1;for(var i=0;i<queue.length;i++)if(queue[i].id===prev){qi=i;break}if(qi>-1){queue.splice(qi,1);qSave();buildNew()}}
+    nowId=next;try{if(nowId)localStorage.setItem(PKEY,nowId);else localStorage.removeItem(PKEY)}catch(e){}buildNow()}
+  function buildNow(){
+    var el=$('np');if(!el)return;el.innerHTML='';
+    var r=null;if(nowId){for(var i=0;i<records.length;i++)if(qid(records[i])===nowId){r=records[i];break}}
+    el.className='np'+(r?'':' idle');
+    if(!r){el.textContent='Nothing playing right now';return}
+    var c=document.createElement('div');c.className='npc';c.textContent='◎';
+    var im=document.createElement('img');im.alt='';setCover(im,r,function(){im.remove()});c.appendChild(im);
+    c.onclick=function(){openAlbum(r)};
+    var inf=document.createElement('div');inf.className='npi';
+    var l=document.createElement('div');l.className='npl';l.innerHTML='<span class="eq"><i></i><i></i><i></i></span><span>Now playing</span>';
+    var tt=document.createElement('div');tt.className='npt';tt.textContent=r.title;tt.onclick=function(){openAlbum(r)};
+    var ar=document.createElement('div');ar.className='npa';ar.textContent=[r.artist,r.year].filter(Boolean).join(' · ');
+    var x=document.createElement('div');x.className='npx';
+    if(r.box){var bx=document.createElement('span');bx.className='nb2';bx.textContent='Box '+r.box;x.appendChild(bx)}
+    var sb=document.createElement('button');sb.type='button';sb.className='npstop';sb.textContent='Stop';sb.onclick=function(){setNow(null)};x.appendChild(sb);
+    inf.appendChild(l);inf.appendChild(tt);inf.appendChild(ar);inf.appendChild(x);
+    el.appendChild(c);el.appendChild(inf);
+  }
   function buildNew(){
     var row=$('newRow');row.innerHTML='';
-    var items=records.filter(function(r){return r.isnew});
-    items.forEach(function(r){
-      var li=document.createElement('li'),bt=document.createElement('button');bt.type='button';
+    var byId={};records.forEach(function(r){byId[qid(r)]=r});
+    var byWho={};var items=queue.map(function(q){var r=byId[q.id];if(r)byWho[q.id]=q.by;return r}).filter(Boolean);
+    var isQ=items.length>0;
+    /* empty queue -> show "New additions" (rows with "Yes" in column G); otherwise show "In queue" */
+    if(!isQ)items=records.filter(function(r){return r.isnew});
+    $('qTitle').textContent=isQ?'In queue ('+items.length+')':'New additions';
+    items.forEach(function(r,i){
+      var li=document.createElement('li'),bt=document.createElement('button');bt.type='button';bt.className='qi';
+      var qn=document.createElement('span');qn.className='qn';qn.textContent=(i+1)+'.';
       var nt=document.createElement('span');nt.className='nt';nt.textContent=r.title;
       var na=document.createElement('span');na.className='na';na.textContent=r.artist;
-      bt.appendChild(nt);bt.appendChild(na);
+      if(isQ)bt.appendChild(qn);bt.appendChild(nt);bt.appendChild(na);
+      if(isQ&&byWho[qid(r)]){var rq=document.createElement('span');rq.className='rq';rq.textContent='requested by '+byWho[qid(r)];bt.appendChild(rq)}
       if(r.box){var bx=document.createElement('span');bx.className='nb';bx.textContent='Box '+r.box;bt.appendChild(bx)}
       bt.onclick=function(){openAlbum(r)};
-      li.appendChild(bt);row.appendChild(li);
+      var xb=document.createElement('button');xb.type='button';xb.className='qx';xb.setAttribute('aria-label','Remove '+r.title+' from queue');xb.textContent='×';
+      xb.onclick=function(){qRemove(r)};
+      li.appendChild(bt);if(isQ)li.appendChild(xb);row.appendChild(li);
     });
+    $('newNote').textContent='';
+    $('qClear').hidden=!isQ;
     $('newSec').hidden=!items.length;
   }
+  $('qClear').onclick=function(){queue=[];qSave();buildNew()};
   /* ---- Endless random row: drifts right to left, swipe or drag to speed it up ---- */
   var REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var BASE=REDUCED?0:-60;                     // normal drift, in pixels per second (negative = right to left)
@@ -417,7 +505,7 @@ dialog{max-height:90vh;max-height:90dvh}
     }
   }
   function buildHome(){
-    $('homeSub').textContent=records.length+' albums, make your choice and enjoy';
+    buildNow();
     var seen={},all=[];
     records.forEach(function(r){var k=coverKey(r);if(!seen[k]){seen[k]=1;all.push(r)}});
     startMarquee(all);
@@ -589,7 +677,35 @@ dialog{max-height:90vh;max-height:90dvh}
     var th=document.createElement('h4');th.textContent='Tracklist';tl.appendChild(th);
     var st=document.createElement('div');st.className='a';st.textContent='Looking up the tracklist\u2026';tl.appendChild(st);
     body.appendChild(tl);
-    if(rnd){var pb=document.createElement('button');pb.type='button';pb.className='cta pick';pb.textContent='Pick another';pb.onclick=pickRandom;body.appendChild(pb)}
+    var bb=document.createElement('div');bb.className='dlgbtns';
+    var nm=document.createElement('input');nm.type='text';nm.className='qname';nm.maxLength=40;nm.placeholder='Requested by (name)';nm.setAttribute('aria-label','Requested by');nm.autocomplete='off';nm.value=lastName();
+    var qb=document.createElement('button');qb.type='button';qb.className='cta qadd';
+    var asking=false;
+    var cx=document.createElement('button');cx.type='button';cx.className='cta ghost qcancel';cx.textContent='Cancel';cx.hidden=true;
+    function qLabel(){
+      var i=qFind(r),on=i>-1;
+      if(on)asking=false;
+      nm.hidden=!asking;cx.hidden=!asking;
+      qb.textContent=on?'✓ In queue – remove':(asking?'Add':'+ Add to queue');
+      qb.className='cta qadd'+(on?' on':'');
+      if(on&&queue[i].by){qinfo.textContent='Requested by '+queue[i].by;qinfo.hidden=false}else qinfo.hidden=true;
+    }
+    var qinfo=document.createElement('div');qinfo.className='qinfo';
+    qb.onclick=function(){
+      if(inQueue(r)){qRemove(r);qLabel();return}
+      if(!asking){asking=true;qLabel();nm.focus();nm.select();return}
+      qAdd(r,nm.value);qLabel();
+    };
+    cx.onclick=function(){asking=false;qLabel()};
+    nm.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();qb.click()}else if(e.key==='Escape'&&asking){e.preventDefault();e.stopPropagation();asking=false;qLabel()}};
+    var pl=document.createElement('button');pl.type='button';pl.className='qplay';
+    function pLabel(){var on=isNow(r);pl.textContent=on?'\u266A Now playing \u2013 stop':'\u25B6 Playing now';pl.className='qplay'+(on?' on':'')}
+    pl.onclick=function(){setNow(isNow(r)?null:r);pLabel()};pLabel();
+    var pw=document.createElement('div');pw.className='plwrap';pw.appendChild(pl);
+    if(r.box&&info.querySelector('.chip'))info.querySelector('.chip').insertAdjacentElement('afterend',pw);else info.insertBefore(pw,info.querySelector('.cm'));
+    bb.appendChild(nm);bb.appendChild(qb);bb.appendChild(cx);bb.appendChild(qinfo);qLabel();
+    if(rnd){var pb=document.createElement('button');pb.type='button';pb.className='cta pick';pb.textContent='Pick another';pb.onclick=pickRandom;bb.appendChild(pb)}
+    body.appendChild(bb);
     var hint=document.createElement('div');hint.className='fhint';
     hint.textContent='Cover file: '+decodeURIComponent(coverFile(r).slice(COVER_DIR.length));
     body.appendChild(hint);
@@ -692,11 +808,11 @@ dialog{max-height:90vh;max-height:90dvh}
   loadSheet().then(function(live){
     if(!live.length)throw new Error('empty');
     records=live;buildFilters();render();buildHome();
-    if(location.hash==='#check'){if(chkBusy)chkAgain=true;else runCheck()}buildNew(true);
+    if(location.hash==='#check'){if(chkBusy)chkAgain=true;else runCheck()}buildNew();
     $('foot').textContent=records.length+' records \u00B7 live from the spreadsheet';
   }).catch(function(){
     $('foot').textContent='';
-    buildNew(false);
+    buildNew();
   });
 })();
 </script>
