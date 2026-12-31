@@ -124,15 +124,19 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 #syncBtn:hover{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 #syncBtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #syncBtn.busy{opacity:.6;pointer-events:none}
-.plwrap{margin-top:8px}
+.plwrap{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qrow{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qrow:empty{display:none}
 .qplay{all:unset;box-sizing:border-box;cursor:pointer;font-size:12px;color:var(--mute);padding:3px 10px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line)}
 .qplay:hover{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .qplay:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .qplay.on{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .dlgbtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .dlgbtns .cta.qadd,.dlgbtns .cta.pick{margin-top:0}
-.qname{flex:1 1 170px;min-width:0}
-.qname[hidden],.qinfo[hidden],.qcancel[hidden]{display:none}.dlgbtns .cta.qcancel{margin-top:0}
+.qname{flex:1 1 100%;min-width:0;width:100%;max-width:100%}
+.qrow{min-width:0}
+.plwrap{min-width:0}
+.qname[hidden],.qinfo[hidden],.qcancel[hidden]{display:none!important}.dlgbtns .cta.qcancel{margin-top:0}
 .qinfo{color:var(--mute);font-size:14px}
 .newlist li button.qi{flex-wrap:nowrap;align-items:center;overflow:hidden}
 .newlist li button.qi .nt,.newlist li button.qi .na,.newlist li button.qi .rq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;overflow-wrap:normal}
@@ -744,15 +748,15 @@ dialog{max-height:90vh;max-height:90dvh}
     body.appendChild(tl);
     var bb=document.createElement('div');bb.className='dlgbtns';
     var nm=document.createElement('input');nm.type='text';nm.className='qname';nm.maxLength=40;nm.placeholder='Requested by (name)';nm.setAttribute('aria-label','Requested by');nm.autocomplete='off';nm.value=lastName();
-    var qb=document.createElement('button');qb.type='button';qb.className='cta qadd';
+    var qb=document.createElement('button');qb.type='button';qb.className='qplay qadd';
     var asking=false;
-    var cx=document.createElement('button');cx.type='button';cx.className='cta ghost qcancel';cx.textContent='Cancel';cx.hidden=true;
+    var cx=document.createElement('button');cx.type='button';cx.className='qplay qcancel';cx.textContent='Cancel';cx.hidden=true;
     function qLabel(){
       var i=qFind(r),on=i>-1;
       if(on)asking=false;
       nm.hidden=!asking;cx.hidden=!asking;
       qb.textContent=on?'✓ In queue – remove':(asking?'Add':'+ Add to queue');
-      qb.className='cta qadd'+(on?' on':'');
+      qb.className='qplay qadd'+(on?' on':'');
       if(on&&queue[i].by){qinfo.textContent='Requested by '+queue[i].by;qinfo.hidden=false}else qinfo.hidden=true;
     }
     var qinfo=document.createElement('div');qinfo.className='qinfo';
@@ -766,14 +770,11 @@ dialog{max-height:90vh;max-height:90dvh}
     var pl=document.createElement('button');pl.type='button';pl.className='qplay';
     function pLabel(){var on=isNow(r);pl.textContent=on?'\u266A Now playing \u2013 stop':'\u25B6 Playing now';pl.className='qplay'+(on?' on':'')}
     pl.onclick=function(){setNow(isNow(r)?null:r);pLabel()};pLabel();
-    var pw=document.createElement('div');pw.className='plwrap';pw.appendChild(pl);
+    var pw=document.createElement('div');pw.className='plwrap';pw.appendChild(pl);pw.appendChild(qb);pw.appendChild(cx);
+    var qrow=document.createElement('div');qrow.className='qrow';qrow.appendChild(nm);qrow.appendChild(qinfo);pw.appendChild(qrow);
     if(r.box&&info.querySelector('.chip'))info.querySelector('.chip').insertAdjacentElement('afterend',pw);else info.insertBefore(pw,info.querySelector('.cm'));
-    bb.appendChild(nm);bb.appendChild(qb);bb.appendChild(cx);bb.appendChild(qinfo);qLabel();
-    if(rnd){var pb=document.createElement('button');pb.type='button';pb.className='cta pick';pb.textContent='Pick another';pb.onclick=pickRandom;bb.appendChild(pb)}
-    body.appendChild(bb);
-    var hint=document.createElement('div');hint.className='fhint';
-    hint.textContent='Cover file: '+decodeURIComponent(coverFile(r).slice(COVER_DIR.length));
-    body.appendChild(hint);
+qLabel();
+    if(rnd){var pb=document.createElement('button');pb.type='button';pb.className='cta pick';pb.textContent='Pick another';pb.onclick=pickRandom;bb.appendChild(pb);body.appendChild(bb)}
     if(!dlg.open)dlg.showModal();
     dlg.scrollTop=0;
     getTracks(r).then(function(res){
@@ -795,9 +796,6 @@ dialog{max-height:90vh;max-height:90dvh}
         var d=document.createElement('span');d.className='d';d.textContent=fmtMs(t.ms);
         row.appendChild(n);row.appendChild(nm);row.appendChild(d);tl.appendChild(row);
       });
-      var src=document.createElement('div');src.className='src';
-      src.textContent='Source: '+res.source+'. Your pressing may differ slightly (bonus tracks, edition).';
-      tl.appendChild(src);
     });
   }
 
