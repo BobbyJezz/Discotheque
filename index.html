@@ -708,6 +708,16 @@ dialog{max-height:90vh;max-height:90dvh}
       });
     });
   }
+  function fromDeezer(r){
+    return deezerAlbum(r).then(function(u){
+      var m=/album\/(\d+)/.exec(u||'');if(!m)return null;
+      return jsonp('https://api.deezer.com/album/'+m[1]+'/tracks?limit=200&output=jsonp').then(function(d){
+        var tr=(d.data||[]).map(function(x,i){return {disc:x.disk_number||1,no:x.track_position||(i+1),name:x.title,ms:(x.duration||0)*1000}})
+          .sort(function(a,b){return a.disc-b.disc||a.no-b.no});
+        return tr.length?{tracks:tr,source:'Deezer'}:null;
+      });
+    });
+  }
   function fromMusicBrainz(r){
     var want=r.artist+' '+r.title;
     var q='release:"'+r.title.replace(/"/g,'')+'" AND artist:"'+r.artist.replace(/"/g,'')+'"';
@@ -731,7 +741,10 @@ dialog{max-height:90vh;max-height:90dvh}
     function save(v){if(v){try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}}return v}
     return fromItunes(r).catch(function(){return null}).then(function(v){
       if(v)return save(v);
-      return fromMusicBrainz(r).catch(function(){return null}).then(save);
+      return fromDeezer(r).catch(function(){return null}).then(function(v2){
+        if(v2)return save(v2);
+        return fromMusicBrainz(r).catch(function(){return null}).then(save);
+      });
     });
   }
   function fmtMs(ms){if(!ms)return '';var s=Math.round(ms/1000);return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
