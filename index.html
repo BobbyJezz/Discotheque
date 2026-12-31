@@ -752,7 +752,9 @@ dialog{max-height:90vh;max-height:90dvh}
     var st=document.createElement('div');st.className='a';st.textContent='Looking up the tracklist\u2026';tl.appendChild(st);
     body.appendChild(tl);
     var sp=document.createElement('a');sp.className='sp';sp.target='_blank';sp.rel='noopener';
-    sp.href='https://open.spotify.com/search/'+encodeURIComponent((r.artist+' '+r.title).replace(/[\/\\?#%]/g,' '))+'/albums';
+    function spq(s){return s.replace(/[\/\\?#%"]/g,' ').replace(/\s+/g,' ').trim()}
+    var spTitle=spq(r.title.replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\s[-\u2013\u2014]\s.*$/,'')),spArtist=spq(r.artist);
+    sp.href='https://open.spotify.com/search/'+encodeURIComponent('album:"'+(spTitle||spq(r.title))+'" artist:"'+spArtist+'"')+'/albums';
     sp.textContent='Spotify \u2197';sp.setAttribute('aria-label','Open '+r.title+' on Spotify');
     var bb=document.createElement('div');bb.className='dlgbtns';
     var nm=document.createElement('input');nm.type='text';nm.className='qname';nm.maxLength=40;nm.placeholder='Requested by (name)';nm.setAttribute('aria-label','Requested by');nm.autocomplete='off';nm.value=lastName();
